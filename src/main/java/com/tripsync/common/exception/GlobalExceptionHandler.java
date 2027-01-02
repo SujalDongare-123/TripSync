@@ -11,7 +11,9 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
-
+import org.springframework.security.authentication.AccountStatusException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -23,6 +25,7 @@ import com.tripsync.user.exception.InvalidPasswordException;
 @RestControllerAdvice
 public class GlobalExceptionHandler
 {
+	//409
     @ExceptionHandler(DuplicateEmailException.class)
     public ResponseEntity<ErrorResponse> handleDuplicateEmail(
             DuplicateEmailException ex,
@@ -36,6 +39,8 @@ public class GlobalExceptionHandler
         );
     }
 
+    
+    //400
     @ExceptionHandler(InvalidPasswordException.class)
     public ResponseEntity<ErrorResponse> handleInvalidPassword(
             InvalidPasswordException ex,
@@ -48,7 +53,25 @@ public class GlobalExceptionHandler
                 Map.of()
         );
     }
+    
+    @ExceptionHandler({
+        BadCredentialsException.class,
+        AccountStatusException.class,
+        UsernameNotFoundException.class
+})
+public ResponseEntity<ErrorResponse> handleLoginFailure(
+        HttpServletRequest request)
+{
+    return buildErrorResponse(
+            HttpStatus.UNAUTHORIZED,
+            "Invalid email or password",
+            request,
+            Map.of()
+    );
+}
 
+    
+    //400
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidationErrors(
             MethodArgumentNotValidException ex,
@@ -75,6 +98,8 @@ public class GlobalExceptionHandler
         );
     }
 
+    
+    //400
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleInvalidJson(
             HttpMessageNotReadableException ex,
@@ -88,6 +113,9 @@ public class GlobalExceptionHandler
         );
     }
 
+    
+    //409/500
+    
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> handleDatabaseError(
             DataIntegrityViolationException ex,
@@ -110,6 +138,8 @@ public class GlobalExceptionHandler
                 Map.of()
         );
     }
+    
+    
 
     private boolean isDuplicateEmailConstraint(Throwable ex)
     {
