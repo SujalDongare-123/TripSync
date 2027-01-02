@@ -4,10 +4,7 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import jakarta.servlet.http.HttpServletRequest;
-
 import org.springframework.dao.DataIntegrityViolationException;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -17,10 +14,13 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.tripsync.common.dto.ErrorResponse;
 import com.tripsync.user.exception.DuplicateEmailException;
 import com.tripsync.user.exception.InvalidPasswordException;
+
+import jakarta.servlet.http.HttpServletRequest;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler
@@ -70,6 +70,43 @@ public ResponseEntity<ErrorResponse> handleLoginFailure(
     );
 }
 
+    
+    // Handle ResponseStatusException
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ErrorResponse> handleResponseStatusException(
+            ResponseStatusException ex,
+            HttpServletRequest request)
+    {
+        HttpStatus status = HttpStatus.resolve(
+                ex.getStatusCode().value()
+        );
+
+        if (status == null)
+        {
+            status = HttpStatus.INTERNAL_SERVER_ERROR;
+        }
+
+        String message = ex.getReason();
+
+        if (status.is5xxServerError())
+        {
+            message = "Unable to complete the operation";
+        }
+        else if (message == null || message.isBlank())
+        {
+            message = status.getReasonPhrase();
+        }
+
+        return buildErrorResponse(
+                status,
+                message,
+                request,
+                Map.of()
+        );
+    }
+
+    
+    
     
     //400
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -171,6 +208,10 @@ public ResponseEntity<ErrorResponse> handleLoginFailure(
 
         return false;
     }
+    
+    
+    
+    
 
     private ResponseEntity<ErrorResponse> buildErrorResponse(
             HttpStatus status,
